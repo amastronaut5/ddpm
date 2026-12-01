@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="An interactive diffusion lab by Akshat Mehta. Inspect live neuron activations, replay an epoch-35 DDPM, and explore applications in scientific imaging.">
+<meta name="theme-color" content="#0b0a10">
+<title>From Noise · DDPM on MNIST</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="app.js"></script>
+<script defer src="network-scene.js"></script>
+<script defer src="noise-predictor.js"></script>
+<script defer src="forward.js"></script>
+<script defer src="reverse.js"></script>
+<script defer src="optimizer.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap nav">
+<a class="brand" href="#"><span class="star" aria-hidden="true">✦</span> From Noise</a>
+<nav aria-label="Main navigation"><a href="#lab">Diffusion lab</a><a href="#results">Results</a><a href="#optimizers">Optimizers</a><a href="#applications">Applications</a></nav>
+<a class="nav-paper" href="https://arxiv.org/abs/2006.11239">Read paper</a>
+</div></header>
+<main id="main">
+<section class="hero">
+<div class="hero-art" aria-hidden="true"></div>
+<div class="wrap hero-copy">
+<p class="eyebrow"><span></span> DDPM REPRODUCTION ON MNIST</p>
+<h1>From noise<br> <em>to digits.</em></h1>
+<p class="intro">An interactive lab for understanding, inspecting, and replaying diffusion. Built around my 35-epoch MNIST reproduction of DDPM.</p>
+<div class="hero-actions"><a class="primary" href="#lab">Open the diffusion lab</a><a class="secondary" href="#results">View results</a></div>
+<p class="byline">Akshat Mehta <span>·</span> PyTorch / DeepInv / Kaggle</p>
+</div>
+</section>
+<div class="wrap metrics" aria-label="Checkpoint summary">
+<div><strong>35</strong><span>Training epochs</span></div><div><strong>1,000</strong><span>Reverse steps</span></div><div><strong>93.56M</strong><span>Model parameters</span></div><div><strong>0.009414</strong><span>Checkpoint training MSE</span></div>
+</div>
+<section class="wrap section" id="lab">
+<p class="eyebrow"><span></span> DIFFUSION LAB</p>
+<h2>See both directions of diffusion.</h2>
+<p class="lede">Add Gaussian noise to a real digit and inspect a small network’s live activations. Then replay the reverse process from my trained DDPM checkpoint.</p>
+<div class="segmented lab-switch" role="group" aria-label="Diffusion direction">
+<button type="button" id="forward-mode" aria-pressed="true" aria-controls="forward-panel">Forward · live</button>
+<button type="button" id="reverse-mode" aria-pressed="false" aria-controls="reverse-panel">Reverse · checkpoint</button>
+</div>
+<noscript><p>Enable JavaScript to explore the lab.</p></noscript>
+<div id="forward-panel">
+<div class="forward-lab">
+<figure class="network-exhibit">
+  <div class="network-head">
+    <div><h3>Inside the noise predictor</h3><p class="note">Live activations from the browser teaching model</p></div>
+    <button type="button" id="spread-planes" class="secondary" aria-pressed="false">Spread activation planes</button>
+  </div>
+  <canvas id="network-scene" width="1080" height="450" role="img" aria-label="Perspective view of the clean digit, noisy input, 12 hidden activation maps, and predicted noise"></canvas>
+<div class="network-timeline"><div class="step-label"><label for="forward-time">Noise timestep</label><output id="forward-t" for="forward-time">0 / 1,000</output></div>
+<input id="forward-time" type="range" min="0" max="1000" value="0" disabled>
+<div class="forward-scale"><span>Clean</span><span>Gaussian noise</span></div></div>
+  <figcaption class="network-caption">
+    <span><i class="negative"></i> Negative</span>
+    <span><i class="positive"></i> Positive</span>
+    <span class="network-explainer">All 12 maps belong to one hidden layer.</span>
+  </figcaption>
+</figure>
+<div class="forward-main">
+<div class="lab-heading"><h3>Forward diffusion</h3><span class="pill">Computed in your browser</span></div>
+<div class="forward-controls">
+<label for="forward-source">MNIST reference</label>
+<select id="forward-source" disabled>
+<option value="0">Reference 01</option><option value="1">Reference 02</option><option value="2">Reference 03</option><option value="3">Reference 04</option><option value="4">Reference 05</option><option value="5">Reference 06</option><option value="6">Reference 07</option><option value="7">Reference 08</option>
+</select>
+<button type="button" id="new-noise" class="secondary" disabled>New noise</button>
+</div>
+<div class="forward-images">
+<figure><canvas id="clean-frame" width="32" height="32" role="img" aria-label="Clean MNIST reference"></canvas><figcaption>Clean digit</figcaption></figure>
+<figure><canvas id="noisy-frame" width="32" height="32" role="img" aria-label="MNIST reference with Gaussian noise"></canvas><figcaption>Noisy state</figcaption></figure>
+<figure><canvas id="predicted-frame" width="32" height="32" role="img" aria-label="Noise predicted by the teaching model"></canvas><figcaption>Predicted noise</figcaption></figure>
+</div>
+<div class="play-row"><button type="button" id="forward-play" class="primary" disabled>Play forward</button><button type="button" id="forward-reset" class="secondary" disabled>Reset</button></div>
+<p id="forward-status" class="note" role="status">Loading the teaching model…</p>
+</div>
+<div class="neuron-panel">
+<div class="lab-heading"><h3>Live hidden neurons</h3><span class="pill">Teaching model</span></div>
+<p class="note">Each activation map shows how one neuron responds across the image. Move the noise timestep and watch the planes above update.</p>
+<details class="activation-details"><summary>Inspect individual activation maps</summary><div class="neuron-grid" id="neuron-grid"></div></details>
+<div class="signal-row"><div><span>Signal coefficient</span><strong id="signal-weight">1.000</strong></div><div><span>Noise coefficient</span><strong id="noise-weight">0.000</strong></div></div>
+<p class="note">This 12-unit model learned to predict noise from local 3 × 3 patches of the eight displayed references. The maps come from this small model. The epoch-35 replay uses the full DiffUNet.</p>
+</div>
+</div>
+</div>
+<div id="reverse-panel" hidden>
+<figure class="network-exhibit reverse-exhibit">
+  <div class="network-head"><div><h3>From Gaussian noise to a digit</h3><p class="note">Seven recorded updates from the epoch-35 checkpoint.</p></div><span class="pill">Checkpoint · seed 42</span></div>
+  <canvas id="reverse-scene" width="1080" height="330" role="img" aria-label="Angled view of the seven saved reverse diffusion frames"></canvas>
+  <div class="reverse-film" id="reverse-film" aria-label="Saved checkpoint frames"></div>
+  <figcaption class="network-caption"><span>Select a thumbnail to inspect its frame. Each frame is saved after the indicated update.</span></figcaption>
+</figure>
+<div class="lab">
+<div class="stage">
+<div class="stage-top"><span id="stage-label">Earliest saved state</span><span id="step-count">t = 999</span></div>
+<img id="frame" src="assets/step-999-1.png" width="159" height="158" alt="Sample 1 at saved timestep 999">
+<div class="stage-bottom"><span id="sample-caption">Sample 01</span><span>32 × 32 grayscale</span></div>
+</div>
+<div class="lab-controls">
+<div class="lab-heading"><h3>Reverse diffusion</h3><span class="pill">Recorded · seed 42</span></div>
+<div class="control-row"><label for="sample">Trajectory</label><select id="sample"><option value="1">Sample 01</option><option value="2">Sample 02</option><option value="3">Sample 03</option><option value="4">Sample 04</option><option value="5">Sample 05</option><option value="6">Sample 06</option><option value="7">Sample 07</option><option value="8">Sample 08</option></select></div>
+<div><div class="step-label"><label for="timeline">Saved timestep</label><output id="current-step" for="timeline">999</output></div><input id="timeline" type="range" min="0" max="6" value="0" aria-valuetext="Timestep 999"><div class="ticks" id="ticks" aria-label="Jump to timestep"></div></div>
+<p id="step-detail" class="step-detail">The earliest recorded frame is still dominated by Gaussian noise.</p>
+<div class="play-row"><button type="button" class="primary" id="play">Play denoising</button><button type="button" class="secondary" id="reset">Reset</button></div>
+<p class="note">The sampler runs all 1,000 updates. The replay jumps between the seven frames recorded in Kaggle.</p>
+</div>
+</div>
+<article class="loop-inspector">
+  <div class="network-head"><div><h3>Inside one reverse update</h3><p class="note">The sampler’s equations, running on a noised MNIST reference with the browser teaching model.</p></div><span class="pill">Live calculation</span></div>
+  <div class="loop-body">
+    <div class="step-label"><label for="loop-time">Reverse loop index</label><output id="loop-t" for="loop-time">49</output></div>
+    <input id="loop-time" type="range" min="0" max="999" value="49" disabled>
+    <div class="loop-actions"><button type="button" id="loop-step" class="secondary" disabled>Run one update</button><button type="button" id="loop-final" class="secondary" disabled>Inspect final update</button><span class="note" id="loop-state" role="status">Loading the teaching model…</span></div>
+    <div class="loop-images" id="loop-images">
+      <figure><canvas width="32" height="32" role="img" aria-label="Current noisy state"></canvas><figcaption><strong>Current state</strong><span>Pass the image and timestep to the denoiser.</span></figcaption></figure>
+      <figure><canvas width="32" height="32" role="img" aria-label="Predicted noise"></canvas><figcaption><strong>Predicted noise</strong><span>Estimate the Gaussian noise in the current state.</span></figcaption></figure>
+      <figure><canvas width="32" height="32" role="img" aria-label="Posterior mean"></canvas><figcaption><strong>Posterior mean</strong><span>Subtract the scaled prediction and rescale by α.</span></figcaption></figure>
+      <figure><canvas width="32" height="32" role="img" aria-label="Random noise added by the sampler"></canvas><figcaption><strong>Noise added</strong><span id="loop-noise-label">Add Gaussian noise scaled by the posterior standard deviation.</span></figcaption></figure>
+      <figure><canvas width="32" height="32" role="img" aria-label="State after one reverse update"></canvas><figcaption><strong>Next state</strong><span>Feed this state back into the denoiser at the next index.</span></figcaption></figure>
+    </div>
+    <p class="loop-formula"><code>μ = (x − β × ε̂ / √(1 − ᾱ)) / √α</code><code>x_next = μ + √variance × z</code></p>
+    <p class="note">Here β is the noise schedule value at this step, α = 1 − β, and ᾱ is the product of α values up to this step.</p>
+    <p class="note">Signed noise maps use gray for zero, dark for negative, and light for positive. The checkpoint replay contains only saved images. The five intermediate views above are calculated by the teaching model.</p>
+    <details class="activation-details loop-code"><summary>Read the checkpoint sampler loop</summary><pre><code>for t in reversed(range(1000)):
+    eps = model(x, t)  # predict noise from the current state
+    mean = (x - beta[t] * eps / sqrt(1 - alpha_bar[t])) / sqrt(alpha[t])
+    if t &gt; 0:
+        x = mean + sqrt(posterior_variance[t]) * randn_like(x)
+    else:
+        x = mean
+</code></pre></details>
+  </div>
+</article>
+</div>
+</section>
+<section class="wrap section" id="results">
+<p class="eyebrow"><span></span> CHECKPOINT OUTPUTS</p>
+<h2>What the model generated.</h2>
+<p class="lede">Browse the full seed-42 batch and the notebook’s independent MNIST references. The checkpoint sampled unconditionally, starting each generated digit from Gaussian noise.</p>
+<div class="gallery-tools"><div class="segmented" role="group" aria-label="Gallery view"><button type="button" id="generated" aria-pressed="true">All 16 outputs</button><button type="button" id="compare" aria-pressed="false">MNIST references</button></div><span class="note">Select an image to inspect it.</span></div>
+<div id="gallery" aria-live="polite"></div>
+<dialog id="inspect" aria-labelledby="inspect-title">
+<div class="dialog-head"><h3 id="inspect-title"></h3><form method="dialog"><button class="secondary">Close</button></form></div>
+<img id="inspect-img" alt=""><p class="note" id="inspect-note"></p>
+<div class="play-row"><a id="download" class="secondary" download>Download PNG</a><button class="primary" type="button" id="jump">Replay this sample</button></div>
+</dialog>
+</section>
+<section class="wrap section" id="method">
+<p class="eyebrow"><span></span> IMPLEMENTATION</p>
+<h2>How the model learns to denoise.</h2>
+<div class="method-grid">
+<article><h3>Add noise</h3><p>Resize MNIST digits to 32 × 32 and scale pixels to [0, 1]. Add Gaussian noise at a randomly chosen timestep using a linear β schedule from 0.0001 to 0.02.</p></article>
+<article><h3>Predict noise</h3><p>Train DeepInv’s timestep-conditioned DiffUNet to predict the injected noise. Use mean squared error and Adam with a learning rate of 0.0001 and a batch size of 32.</p></article>
+<article><h3>Sample a digit</h3><p>Start from Gaussian noise. Take 1,000 ancestral reverse steps with fixed posterior variance, omitting the final noise draw. Clamp to [0, 1] for display.</p></article>
+</div>
+<div class="evaluation"><div><p class="eyebrow"><span></span> PRELIMINARY EVALUATION</p><strong>44.3155</strong><p class="note">InceptionV3 FID · 128 real / 128 generated</p></div><p>This run verified the FID pipeline. The small sample size and ImageNet features limit what the number says about handwritten-digit quality.</p></div>
+<div class="references"><a class="secondary" href="https://arxiv.org/abs/2006.11239">Ho, Jain &amp; Abbeel · NeurIPS 2020</a><a class="secondary" href="https://www.kaggle.com/code/akshatmehta005/ddpmv3">Training notebook on Kaggle</a></div>
+</section>
+<section class="wrap section" id="optimizers">
+<p class="eyebrow"><span></span> TRAINING</p>
+<h2>How Adam moves the weights.</h2>
+<p class="lede">The checkpoint was trained with Adam at a learning rate of 0.0001. Compare Adam, SGD and momentum on a two-parameter loss surface with a steep direction and a shallow direction.</p>
+<div class="optimizer-lab">
+  <div class="network-head"><div><h3>Optimizer playground</h3><p class="note">Illustrative loss surface · same starting point and learning rate</p></div><button class="primary" type="button" id="opt-play">Play optimization</button></div>
+  <div class="opt-controls"><label for="opt-rate">Demo learning rate</label><select id="opt-rate"><option value="0.015">0.015</option><option value="0.04" selected>0.04</option><option value="0.075">0.075</option></select><label for="opt-step">Update</label><input id="opt-step" type="range" min="0" max="80" value="30"><output id="opt-count" for="opt-step">30 / 80</output></div>
+  <div class="opt-plots">
+    <figure><canvas id="opt-surface" width="600" height="360" role="img" aria-label="Optimizer paths through a contour plot of the toy loss surface"></canvas><figcaption>Parameter paths · contour rings show equal loss</figcaption></figure>
+    <figure><canvas id="opt-loss" width="600" height="360" role="img" aria-label="Loss curves for Adam, SGD, and momentum"></canvas><figcaption>Loss over updates · logarithmic scale</figcaption></figure>
+  </div>
+  <div class="opt-legend" id="opt-legend" aria-label="Optimizer loss at the selected step"></div>
+  <div class="adam-moments"><h3>Inside Adam’s update</h3><p class="note" id="adam-caption"></p><div id="adam-values"></div><p class="note">Values are shown as θ₁ / θ₂. Adam updates each weight by −learning rate × m̂ / (√v̂ + ε).</p></div>
+</div>
+<div class="method-grid">
+<article><h3>SGD</h3><p>Updates parameters using the current gradient and one shared learning rate.</p></article>
+<article><h3>Momentum</h3><p>Accumulates gradients in a velocity. Repeated directions build speed, while opposing gradients can cancel.</p></article>
+<article><h3>Adam</h3><p>Tracks the gradient and its square, corrects the initial bias in both estimates, and scales the update separately for each parameter.</p></article>
+</div>
+<div class="references"><a class="secondary" href="https://docs.pytorch.org/docs/stable/generated/torch.optim.Adam.html">PyTorch Adam reference</a></div>
+</section>
+<section class="wrap section" id="applications">
+<p class="eyebrow"><span></span> APPLICATIONS AND ROADMAP</p>
+<h2>From digits to image recovery.</h2>
+<p class="lede">The next step is a restoration workspace that takes a degraded image, shows how each candidate reconstruction was made, and measures how well it agrees with the input.</p>
+<article class="space-card">
+<div class="space-content"><p class="eyebrow"><span></span> PROPOSED PILOT · SPACE IMAGING</p>
+<h3>Recover detail from low-light observations.</h3>
+<p>Start with a controlled benchmark for astronomical deblurring and low-light lunar imagery. Model the sensor’s blur and noise, then see how well the reconstructed image reproduces the original measurement.</p>
+<p>Compare against a conventional baseline and use held-out clean/degraded pairs to check whether faint features and brightness are preserved. Show uncertainty across candidate reconstructions.</p>
+<a class="secondary" href="https://arxiv.org/abs/2411.19158">Research on astronomical deconvolution</a></div>
+<div aria-hidden="true" class="space-art"></div>
+</article>
+<div class="method-grid applications-grid">
+<article><h3>Repair missing regions</h3><p>Restore masked portions of a scan and give reviewers a way to distinguish measured pixels from model estimates.</p></article>
+<article><h3>Deblur degraded images</h3><p>Compare reconstruction candidates under a known blur model and measure how well they match the observation.</p></article>
+<article><h3>Build for evaluation</h3><p>Version the input, degradation, sampler, seed, and metrics together so each result can be replayed and reviewed.</p></article>
+</div>
+<p class="note application-note">These are proposed extensions. This release demonstrates the method on MNIST.</p>
+<div class="references"><a class="secondary" href="https://arxiv.org/abs/2209.14687">Research on diffusion for inverse problems</a></div>
+</section>
+</main>
+<footer class="wrap footer"><a class="brand" href="#"><span class="star" aria-hidden="true">✦</span> From Noise</a><p>Akshat Mehta · DDPM methodology on MNIST</p></footer>
+</body>
+</html>
