@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: ddpm-mnist
+    runtime: python
+    plan: free
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.12"
+      - key: HF_SPACE_URL
+        value: https://astroavenger007-ddpm-mnist.hf.space
