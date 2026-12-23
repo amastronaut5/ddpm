@@ -1,0 +1,10 @@
+deepinv==0.5.0
+torch
+torchvision
+torchmetrics
+torch-fidelity
+matplotlib
+tqdm
+safetensors
+huggingface_hub
+Pillow

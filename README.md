@@ -1,5 +1,7 @@
 # From Noise · DDPM on MNIST
 
+[Run locally or deploy to Render, GitHub Pages, and Hugging Face](DEPLOYMENT.md).
+
 A PyTorch reproduction of the DDPM method from Ho, Jain, and Abbeel (NeurIPS 2020), adapted to MNIST. I implemented the forward noising schedule, noise-prediction training loop, and ancestral reverse sampler around DeepInv’s DiffUNet. This project evaluates its own MNIST checkpoint, using a different dataset and denoiser from the paper’s reported experiments.
 
 ![Sixteen digit samples from the epoch-35 checkpoint](results/generated-samples.png)
@@ -29,7 +31,9 @@ The generated batch contains recognizable strokes, some blurry samples, and repe
 | `notebooks/inference-evaluation.ipynb` | Checkpoint reconstruction, sampling, saved figures, and preliminary FID |
 | `sample.py` | Standalone inference CLI for generating a new batch from the checkpoint |
 | `results/` | Original notebook figures for the gallery and denoising trajectory |
-| `dist/` | Static portfolio with forward diffusion, live teaching-model activations, and checkpoint replay |
+| `backend/` | FastAPI frontend server and Hugging Face inference relay |
+| `hf_space/` | Gradio ZeroGPU application and sampler for a separate Space repository |
+| `dist/` | Portfolio with live GPU generation, teaching-model activations, and checkpoint replay |
 | `tools/train_lab.py` | Rebuilds the small browser teaching model from notebook reference crops |
 | `.github/workflows/pages.yml` | GitHub Pages deployment workflow |
 
@@ -52,7 +56,7 @@ python -m http.server 8000 --directory dist
 
 Open `http://localhost:8000`. The site keeps the notebook’s independent MNIST references and unconditional generated samples in separate galleries. The final frame in each of the eight trajectories uses the corresponding gallery PNG. The reverse view replays saved frames from Kaggle.
 
-The forward view applies the same linear beta schedule in the browser, with timestep 0 representing the clean input before any noise is applied. The lab renders the digit, noisy input, twelve activation maps from one hidden layer, and predicted noise as perspective planes. The live activations come from a separate, 12-unit patch model trained on crops of the eight reference images. It takes a 3 × 3 noisy patch and three schedule features, passes them through tanh units, and predicts the noise at the center pixel. It's a teaching example fitted to the displayed references. To regenerate its weights, run `python -m pip install numpy pillow` then `python tools/train_lab.py`. The assets and weights are bundled and the site requires no inference service.
+The forward view applies the same linear beta schedule in the browser, with timestep 0 representing the clean input before any noise is applied. The lab renders the digit, noisy input, twelve activation maps from one hidden layer, and predicted noise as perspective planes. The live activations come from a separate, 12-unit patch model trained on crops of the eight reference images. It takes a 3 × 3 noisy patch and three schedule features, passes them through tanh units, and predicts the noise at the center pixel. It's a teaching example fitted to the displayed references. To regenerate its weights, run `python -m pip install numpy pillow` then `python tools/train_lab.py`. The teaching assets and weights are bundled. The live generation section uses the public Hugging Face ZeroGPU Space through FastAPI or directly in Pages mode and displays the returned digit, seed, and sampling time. The replay and teaching labs run independently of the Space.
 
 For a recruiter-facing link, push this repository to GitHub on `main`, enable **Settings → Pages → Source → GitHub Actions**, and run **Deploy portfolio to GitHub Pages** from the Actions tab. Copy the published URL from the workflow or Pages settings and check it in a signed-out browser. Keep the source and demo links together on your résumé. If the Kaggle notebook is private, provide viewers with public source through this repository.
 

@@ -6,7 +6,7 @@
   const reverse = el("reverse-mode");
   const source = el("forward-source");
   const timeline = el("forward-time");
-  const play = el("forward-play");
+  const playButtons = [el("network-play"), el("forward-play")];
   const reset = el("forward-reset");
   const noiseButton = el("new-noise");
   const width = 32;
@@ -88,7 +88,7 @@
   function stop() {
     if (animation !== undefined) cancelAnimationFrame(animation);
     animation = undefined;
-    play.textContent = "Play forward";
+    for (const button of playButtons) button.textContent = "Play forward";
   }
 
   function showDirection(isForward) {
@@ -125,14 +125,14 @@
     timeline.value = 0;
     show();
   });
-  play.addEventListener("click", () => {
+  function togglePlayback() {
     if (animation !== undefined) {
       stop();
       return;
     }
     const initial = Number(timeline.value) === total ? 0 : Number(timeline.value);
     let start;
-    play.textContent = "Pause";
+    for (const button of playButtons) button.textContent = "Pause";
     function update(now) {
       start ??= now;
       timeline.value = Math.min(total, initial + Math.floor((now - start) / 5));
@@ -141,7 +141,9 @@
       else animation = requestAnimationFrame(update);
     }
     animation = requestAnimationFrame(update);
-  });
+  }
+
+  for (const button of playButtons) button.addEventListener("click", togglePlayback);
 
   fetch("assets/teaching-model.json")
     .then(response => {
@@ -164,7 +166,7 @@
         el("neuron-grid").append(figure);
       }
       data.digits = data.digits.map(digit => digit.map(pixel => pixel / 255));
-      for (const control of [source, timeline, play, reset, noiseButton]) control.disabled = false;
+      for (const control of [source, timeline, ...playButtons, reset, noiseButton]) control.disabled = false;
       el("forward-status").textContent = "The slider keeps the same Gaussian noise field while changing its strength. New noise draws another field.";
       show();
     })
