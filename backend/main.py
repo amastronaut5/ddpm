@@ -89,7 +89,8 @@ async def generate():
             async with asyncio.timeout(145):
                 async with httpx.AsyncClient(base_url=SPACE_URL, headers=headers,
                                              timeout=httpx.Timeout(120, connect=15)) as client:
-                    job = await client.post("/gradio_api/call/v2/generate", json={}, timeout=25)
+                    # job = await client.post("/gradio_api/call/v2/generate", json={}, timeout=25)
+                    job = await client.post("/gradio_api/call/generate", json={}, timeout=25)
                     job.raise_for_status()
                     event_id = job.json()["event_id"]
                     if not isinstance(event_id, str) or not re.fullmatch(r"[\w-]{1,128}", event_id):
